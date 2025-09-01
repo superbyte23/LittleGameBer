@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Curtain Games</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --frame-bg: #0b0b0e;
+      --curtain-red: #a51120;
+      --curtain-red-dark: #6d0b14;
+      --glow: 0 20px 60px rgba(0,0,0,.55), 0 2px 10px rgba(0,0,0,.6) inset;
+      --ease: cubic-bezier(.22,.61,.36,1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(1200px 600px at 50% -10%, #1a1a21, #0b0b0e);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      color: #e8e8ea;
+    }
+
+    .wrap {
+      display: grid;
+      gap: 16px;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .stage {
+      position: relative;
+      height: 80%;
+      width: min(76vw, 720px);
+      aspect-ratio: 3 / 4;
+      border-radius: 24px;
+      overflow: hidden;
+      background: var(--frame-bg);
+      box-shadow: 0 30px 90px rgba(0,0,0,.6), 0 8px 24px rgba(0,0,0,.5);
+      isolation: isolate;
+    }
+
+    .person {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transform: scale(1.06);
+      filter: brightness(.92) contrast(1.06) saturate(1.05);
+      transition: transform 900ms var(--ease), filter 900ms var(--ease);
+      z-index: 0;
+    }
+
+    .valance {
+      position: absolute; inset: 0 0 auto 0; height: 18%; z-index: 3; pointer-events: none;
+      background:
+        radial-gradient(80% 180% at 50% -40%, rgba(0,0,0,.35), transparent 70%) ,
+        repeating-linear-gradient(90deg, rgba(0,0,0,.12) 0 6px, transparent 6px 12px),
+        linear-gradient(180deg, #8f0f1d, #7a0d19 35%, #5b0a13);
+      clip-path: ellipse(75% 100% at 50% 0%);
+      box-shadow: var(--glow);
+    }
+
+    .stage::before,
+    .stage::after {
+      content: "";
+      position: absolute;
+      top: 0; height: 100%; width: 53%;
+      background:
+        radial-gradient(160% 100% at 50% 50%, rgba(255,255,255,.06), rgba(0,0,0,.1) 60%, rgba(0,0,0,.2) 100%),
+        repeating-linear-gradient(90deg, rgba(0,0,0,.22) 0 9px, rgba(255,255,255,.06) 9px 18px),
+        linear-gradient(180deg, var(--curtain-red), var(--curtain-red-dark));
+      box-shadow: var(--glow);
+      z-index: 2;
+      transition: transform 900ms var(--ease), box-shadow 900ms var(--ease);
+    }
+    .stage::before { left: 0; transform-origin: left center; }
+    .stage::after  { right: 0; transform-origin: right center; }
+
+    .stage.open::before { transform: translateX(-96%); }
+    .stage.open::after  { transform: translateX(96%); }
+    .stage.open .person {
+      transform: scale(1.02);
+      filter: brightness(1) contrast(1.02) saturate(1.08);
+    }
+
+    .glow {
+      position: absolute; inset: auto 10% -8% 10%; height: 16%; filter: blur(18px); z-index: 1; pointer-events: none;
+      background: radial-gradient(60% 100% at 50% 0%, rgba(255,220,150,.18), rgba(255,220,150,0));
+      opacity: .75;
+      transition: opacity 900ms var(--ease);
+    }
+    .stage.open .glow { opacity: 1; }
+
+    .toggle {
+      position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 4;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.18);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #fff; font-weight: 600; letter-spacing: .2px;
+      padding: 10px 14px; border-radius: 999px; cursor: pointer;
+      transition: transform 200ms ease, background 200ms ease;
+    }
+    .toggle:focus-visible { outline: 2px solid #86b7ff; outline-offset: 4px; }
+    .stage.open .toggle { background: rgba(255,255,255,.16); }
+    .toggle:hover { transform: translateY(-2px); }
+
+    .hint { font-size: .95rem; opacity: .8; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .stage::before, .stage::after, .person { transition-duration: 0ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="stage" role="region" aria-label="Curtain reveal">
+      <img class="person" src="jose.jpg" alt="Jose Mari Chan behind theater curtains" />
+      <div class="valance" aria-hidden="true"></div>
+      <!-- <div class="glow" aria-hidden="true"></div> -->
+      <button class="toggle" type="button" aria-pressed="false">Click to Open</button>
+      <audio id="curtainMusic" src="whene.mp3"></audio>
+    </div>
+    <!-- <div class="hint">Tap or click the button to open/close the curtain and toggle music.</div> -->
+  </div>
+
+  <script>
+  (function(){
+    const stage = document.querySelector('.stage');
+    const btn = stage.querySelector('.toggle');
+    const music = document.getElementById('curtainMusic');
+
+    const setPressed = () => btn.setAttribute('aria-pressed', stage.classList.contains('open'));
+
+    btn.addEventListener('click', () => {
+      stage.classList.toggle('open');
+      setPressed();
+
+      if (stage.classList.contains('open')) {
+        music.currentTime = 0;
+        music.play().catch(err => console.warn("Play blocked:", err));
+      } else {
+        music.pause();
+        music.currentTime = 0;
+      }
+    });
+
+    // Keyboard accessibility (Enter/Space toggles)
+    stage.tabIndex = 0;
+    stage.addEventListener('keydown', (e) => {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        btn.click();
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
